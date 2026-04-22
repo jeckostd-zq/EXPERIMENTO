@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sistema de Certificados</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+body { font-family: Arial; background:#f5f5f5; padding:20px; }
+.container { max-width:900px; margin:auto; background:#fff; padding:20px; border-radius:10px; }
+input, button { padding:10px; margin:5px; width:100%; }
+button { background:#1a73e8; color:white; border:none; cursor:pointer; }
+.card { border:1px solid #ddd; padding:15px; margin-top:10px; border-radius:8px; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🎓 Registro de Certificados</h2>
+
+<input type="text" id="nombre" placeholder="Nombre completo">
+<input type="text" id="dni" placeholder="DNI">
+<input type="text" id="curso" placeholder="Curso">
+<button onclick="generarCertificado()">Generar Certificado</button>
+
+<div id="resultado"></div>
+
+<hr>
+
+<h2>🔍 Verificar Certificado</h2>
+<input type="text" id="buscarCodigo" placeholder="Ingrese código">
+<button onclick="buscarCertificado()">Buscar</button>
+
+<div id="verificacion"></div>
+
+</div>
+
+<script>
+
+function generarCodigo(){
+  return "UNIA-" + Date.now();
+}
+
+function generarCertificado(){
+
+  let nombre = document.getElementById("nombre").value;
+  let dni = document.getElementById("dni").value;
+  let curso = document.getElementById("curso").value;
+
+  if(!nombre || !dni || !curso){
+    alert("Completa todos los campos");
+    return;
+  }
+
+  let codigo = generarCodigo();
+
+  let certificado = {
+    codigo,
+    nombre,
+    dni,
+    curso,
+    fecha: new Date().toLocaleDateString()
+  };
+
+  let data = JSON.parse(localStorage.getItem("certificados")) || [];
+  data.push(certificado);
+  localStorage.setItem("certificados", JSON.stringify(data));
+
+  let url = window.location.href + "?codigo=" + codigo;
+
+  document.getElementById("resultado").innerHTML = `
+    <div class="card">
+      <p><b>Código:</b> ${codigo}</p>
+      <p><b>Enlace:</b> <a href="${url}" target="_blank">${url}</a></p>
+      <div id="qr"></div>
+    </div>
+  `;
+
+  document.getElementById("qr").innerHTML = "";
+  new QRCode(document.getElementById("qr"), url);
+}
+
+function buscarCertificado(){
+
+  let codigo = document.getElementById("buscarCodigo").value;
+
+  let data = JSON.parse(localStorage.getItem("certificados")) || [];
+
+  let encontrado = data.find(c => c.codigo === codigo);
+
+  if(encontrado){
+    document.getElementById("verificacion").innerHTML = `
+      <div class="card">
+        <h3>✅ Certificado válido</h3>
+        <p><b>Nombre:</b> ${encontrado.nombre}</p>
+        <p><b>DNI:</b> ${encontrado.dni}</p>
+        <p><b>Curso:</b> ${encontrado.curso}</p>
+        <p><b>Fecha:</b> ${encontrado.fecha}</p>
+      </div>
+    `;
+  } else {
+    document.getElementById("verificacion").innerHTML = `
+      <div class="card">
+        <h3>❌ No encontrado</h3>
+      </div>
+    `;
+  }
+}
+
+// Auto detectar código desde URL
+window.onload = function(){
+  const params = new URLSearchParams(window.location.search);
+  const codigo = params.get("codigo");
+
+  if(codigo){
+    document.getElementById("buscarCodigo").value = codigo;
+    buscarCertificado();
+  }
+}
+
+</script>
+
+</body>
+</html>
